@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot AI Faldo</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 20px;
+  text-align: center;
+  background: #17243a;
+}
+header h2 { color: #55d6be; margin: 0; }
+header p { color: #aab7ca; }
+#chat {
+  height: calc(100dvh - 155px);
+  overflow-y: auto;
+  padding: 15px;
+}
+.message {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 13px;
+  max-width: 85%;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.bot { background: #26364f; }
+.user {
+  background: #087f70;
+  margin-left: auto;
+}
+footer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: #17243a;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  border-radius: 12px;
+  border: 1px solid #475569;
+  background: #26364f;
+  color: white;
+  font-size: 16px;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px;
+  background: #55d6be;
+  font-weight: bold;
+}
+button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<header>
+  <h2>BOT AI FALDO</h2>
+  <p>Teman ngobrol dan asisten AI kamu</p>
+</header>
+
+<main id="chat">
+  <div class="message bot">
+    Halo bro! 👋 Aku Faldo. Ada yang bisa aku bantu?
+  </div>
+</main>
+
+<footer>
+  <input id="message" placeholder="Tulis pesan...">
+  <button id="send" onclick="sendMessage()">Kirim</button>
+</footer>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById('message');
+  const button = document.getElementById('send');
+  const chat = document.getElementById('chat');
+  const message = input.value.trim();
+
+  if (!message || button.disabled) return;
+
+  const userBubble = document.createElement('div');
+  userBubble.className = 'message user';
+  userBubble.textContent = message;
+  chat.appendChild(userBubble);
+
+  input.value = '';
+  button.disabled = true;
+
+  const loading = document.createElement('div');
+  loading.className = 'message bot';
+  loading.textContent = 'Faldo sedang berpikir...';
+  chat.appendChild(loading);
+  chat.scrollTop = chat.scrollHeight;
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || 'Terjadi kesalahan.');
+
+    loading.textContent = data.reply || 'Faldo belum punya jawaban.';
+  } catch (error) {
+    loading.textContent = 'Maaf bro, gagal menghubungi Faldo: ' + error.message;
+  }
+
+  button.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+  input.focus();
+}
+
+document.getElementById('message').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendMessage();
+});
+</script>
+</body>
+</html>

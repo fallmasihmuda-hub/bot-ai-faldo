@@ -1,27 +1,300 @@
+
 import express from 'express';
 import 'dotenv/config';
 
 const app = express();
 app.use(express.json());
+app.use(express.static('public'));
 
 const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN;
 
+// Ingatan percakapan sementara
+const history = [];
+let lastTopic = '';
+
+function randomReply(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function faldoReply(message) {
+  const text = message.toLowerCase().trim();
+
+  if (!text) return 'Ketik sesuatu dulu dong bro! 😁';
+
+  history.push({ role: 'user', text });
+  if (history.length > 12) history.shift();
+
+  let reply;
+
+  // Penolakan atau tidak punya cerita
+  if (/^(gak|ga|nggak|enggak|tidak)\s*(ada)?\s*(cerita)?[.! ]*$/i.test(text) ||
+      text.includes('ga ada cerita') ||
+      text.includes('nggak ada cerita') ||
+      text.includes('tidak ada cerita')) {
+    lastTopic = 'santai';
+    reply = randomReply([
+      'Wkwkwk nggak apa-apa bro. Kadang ngobrol tanpa topik juga asyik. 😁',
+      'Santai aja bro, nggak harus punya cerita setiap hari. Aku temenin di sini.',
+      'Hehehe, ya sudah kita ngobrol random aja. Lagi pengin bahas apa?',
+      'Tenang bro, aku nggak maksa kamu cerita. Kita santai aja.',
+      'Wkwk sama, kadang memang hari-hari terasa biasa aja. 😆'
+    ]);
+  }
+
+  // Sapaan
+  else if (/^(halo|hai|haii|hello|helo|assalamualaikum|p)$/i.test(text)) {
+    lastTopic = 'sapaan';
+    reply = randomReply([
+      'Halo brooo! 👋 Gimana kabarmu hari ini?',
+      'Hai teman! Faldo hadir nih. Ada cerita menarik?',
+      'Assalamualaikum bro! Semoga harimu menyenangkan.',
+      'Wih, akhirnya datang juga! Mau ngobrol apa hari ini?',
+      'Halo! Lagi santai atau lagi sibuk nih?'
+    ]);
+  }
+
+  // Tanya kabar
+  else if (text.includes('apa kabar') || text.includes('gimana kabar')) {
+    lastTopic = 'kabar';
+    reply = randomReply([
+      'Alhamdulillah baik bro! Kamu sendiri gimana?',
+      'Aku siap nemenin kamu ngobrol. Kabar kamu bagaimana?',
+      'Baik dong! Semoga kamu juga sehat dan bahagia.',
+      'Faldo selalu siap diajak ngobrol. Kamu lagi ngapain?'
+    ]);
+  }
+
+  // Sedih dan masalah
+  else if (/sedih|galau|kecewa|kesepian|patah hati|nangis|menangis/.test(text)) {
+    lastTopic = 'sedih';
+    reply = randomReply([
+      'Aduh bro, semoga keadaanmu segera membaik. Mau cerita apa yang terjadi?',
+      'Nggak apa-apa kalau kamu sedang sedih. Aku siap mendengarkan.',
+      'Jangan terlalu keras sama diri sendiri ya bro. Pelan-pelan saja.',
+      'Kadang kita cuma butuh didengarkan. Cerita aja kalau kamu nyaman.'
+    ]);
+  }
+
+  // Senang
+  else if (/senang|bahagia|gembira|seru banget|menyenangkan/.test(text)) {
+    lastTopic = 'senang';
+    reply = randomReply([
+      'Wahhh ikut senang dengarnya! 😁 Ada kabar baik apa?',
+      'Asyik bro! Semoga kebahagiaan itu terus datang.',
+      'Wkwk energi positif nih! Ceritain dong!',
+      'Senang dengarnya. Semoga harimu makin menyenangkan!'
+    ]);
+  }
+
+  // Capek
+  else if (/capek|lelah|cape|kecapean|pusing/.test(text)) {
+    lastTopic = 'capek';
+    reply = randomReply([
+      'Istirahat dulu bro. Jangan terlalu memaksakan diri.',
+      'Wah, pasti melelahkan ya. Hari ini banyak kegiatan?',
+      'Jangan lupa jaga kesehatan. Kamu juga butuh waktu buat istirahat.',
+      'Semangat bro! Satu per satu saja, nggak perlu semuanya sekaligus.'
+    ]);
+  }
+
+  // Tidak tahu
+  else if (/^(gak tahu|ga tahu|nggak tahu|enggak tahu|entahlah|bingung)$/i.test(text)) {
+    lastTopic = 'bingung';
+    reply = randomReply([
+      'Nggak apa-apa bro. Kita pikirkan pelan-pelan.',
+      'Hehe, kadang memang bingung mau ngomong apa.',
+      'Mau aku kasih topik obrolan random?',
+      'Santai aja, nggak perlu buru-buru menemukan jawaban.'
+    ]);
+  }
+
+  // Lanjutan cerita
+  else if (/^(karena|soalnya|terus|habis itu|lalu|kemudian)\b/.test(text)) {
+    reply = randomReply([
+      'Ohh begitu ceritanya bro. Terus bagaimana setelah itu?',
+      'Aku mulai paham. Lanjutkan dong, aku dengerin.',
+      'Wah, ternyata ada lanjutannya. Terus apa yang terjadi?',
+      'Oalah, jadi itu alasannya. Ceritain lagi kalau masih ada.'
+    ]);
+  }
+
+  // Cinta
+  else if (/cinta|sayang|pacar|gebetan|crush|jatuh hati|putus cinta/.test(text)) {
+    lastTopic = 'cinta';
+    reply = randomReply([
+      'Waduh, topik cinta nih! Lagi ada seseorang yang kamu suka? ❤️',
+      'Cinta memang menarik, bro. Ada cerita apa?',
+      'Hehehe, lagi kasmaran atau lagi galau nih?',
+      'Hubungan yang sehat perlu kejujuran dan saling menghargai.'
+    ]);
+  }
+
+  // Persahabatan
+  else if (/teman|sahabat|persahabatan|kawan/.test(text)) {
+    lastTopic = 'teman';
+    reply = randomReply([
+      'Teman yang baik itu saling mendukung, bro.',
+      'Punya sahabat yang bisa dipercaya memang berharga.',
+      'Ada cerita tentang temanmu?',
+      'Persahabatan juga perlu saling menghargai.'
+    ]);
+  }
+
+  // Pondok dan sekolah
+  else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text)) {
+    lastTopic = 'belajar';
+    reply = randomReply([
+      'Semangat menuntut ilmunya bro! Lagi belajar apa?',
+      'Belajar memang butuh kesabaran. Sedikit demi sedikit pasti bisa.',
+      'Bagaimana kegiatanmu di pondok hari ini?',
+      'Ada pelajaran yang ingin kamu tanyakan?'
+    ]);
+  }
+
+  // Makan
+  else if (/makan|lapar|masakan|kuliner/.test(text)) {
+    lastTopic = 'makan';
+    reply = randomReply([
+      'Wkwk jadi lapar nih! Kamu tadi makan apa?',
+      'Jangan sampai telat makan ya bro.',
+      'Kalau boleh tahu, makanan favoritmu apa?',
+      'Wah, ngomongin makanan memang nggak ada habisnya!'
+    ]);
+  }
+
+  // Tidur
+  else if (/tidur|ngantuk|istirahat/.test(text)) {
+    lastTopic = 'tidur';
+    reply = randomReply([
+      'Istirahat yang cukup ya bro!',
+      'Kalau sudah ngantuk, jangan dipaksakan.',
+      'Semoga tidurmu nyenyak dan bangun dengan segar.',
+      'Wkwk sepertinya sudah waktunya istirahat nih.'
+    ]);
+  }
+
+  // Humor
+  else if (/jokes|lelucon|humor|tebak.tebakan|lucu|ngakak/.test(text)) {
+    lastTopic = 'humor';
+    reply = randomReply([
+      'Kenapa komputer suka dingin? Karena banyak Windows! 😂',
+      'Kenapa buku matematika sedih? Karena banyak masalah!',
+      'Apa bedanya kamu sama kalender? Kalender punya tanggal, kamu punya kenangan. Wkwk!',
+      'Kenapa ikan hidup di air? Karena kalau di darat namanya jalan-jalan! 😂',
+      'Mau dengar jokes lagi? Aku masih punya banyak!'
+    ]);
+  }
+
+  // Teknologi
+  else if (/teknologi|komputer|hp|android|internet|aplikasi|coding|ngoding|program/.test(text)) {
+    lastTopic = 'teknologi';
+    reply = randomReply([
+      'Wah, aku suka topik teknologi! Mau bahas apa?',
+      'Teknologi berkembang cepat banget ya bro.',
+      'Mau belajar coding? Aku bisa bantu menjelaskan dasarnya.',
+      'Ada masalah dengan HP atau aplikasi kamu?'
+    ]);
+  }
+
+  // Penipuan dan keamanan
+  else if (/penipuan|ditipu|scam|penipu|otp|password|kata sandi/.test(text)) {
+    lastTopic = 'keamanan';
+    reply = randomReply([
+      'Hati-hati bro! Jangan berikan OTP, PIN, atau kata sandi kepada siapa pun.',
+      'Jangan buru-buru mengirim uang. Periksa dulu identitas orang tersebut.',
+      'Kalau ada tawaran yang terlalu bagus, pastikan kebenarannya.',
+      'Kalau merasa ditipu, simpan bukti percakapan dan segera laporkan.'
+    ]);
+  }
+
+  // Nama Faldo
+  else if (/nama kamu|siapa kamu|kamu siapa/.test(text)) {
+    lastTopic = 'identitas';
+    reply = 'Namaku Bot AI Faldo! Teman ngobrol digital yang siap membantu kamu. 😁';
+  }
+
+  // Terima kasih
+  else if (/terima kasih|makasih|thanks|tengkyu/.test(text)) {
+    reply = randomReply([
+      'Sama-sama bro! ❤️',
+      'Dengan senang hati!',
+      'Wkwk siap! Senang bisa membantu.',
+      'Nggak perlu sungkan, bro!'
+    ]);
+  }
+
+  // Respons lanjutan berdasarkan topik terakhir
+  else if (/^(iya|ya|yoi|betul|benar|bener|wkwk|hehe|haha|hahaha)$/i.test(text)) {
+    const followUps = {
+      santai: ['Nah, santai aja bro. Aku temenin ngobrol.', 'Wkwk siap! Kita ngobrol pelan-pelan aja.'],
+      sedih: ['Aku dengerin bro. Mau cerita lebih lanjut?', 'Semoga kamu segera merasa lebih baik ya.'],
+      senang: ['Hehehe, pertahankan semangat itu bro!', 'Asyik! Semoga makin banyak kabar baik.'],
+      cinta: ['Hehehe, sepertinya ada cerita menarik nih.', 'Lanjut dong bro, aku penasaran.'],
+      belajar: ['Semangat terus ya bro!', 'Kalau ada yang sulit, kita bahas bareng.'],
+      humor: ['Wkwkwk! Mau satu jokes lagi?', 'Hahaha, berhasil bikin ketawa nih!'],
+      default: ['Hehehe, lanjut bro!', 'Siap! Aku dengerin.', 'Wkwk, ada cerita lain?']
+    };
+    reply = randomReply(followUps[lastTopic] || followUps.default);
+  }
+
+  // Jawaban default
+  else {
+    reply = randomReply([
+      'Ohh begitu bro. Bisa ceritakan lebih lanjut?',
+      'Wah, menarik juga! Terus bagaimana?',
+      'Aku dengerin, bro. Lanjut aja.',
+      'Hmm, aku ingin memahami maksudmu. Bisa jelaskan sedikit lagi?',
+      'Oalah begitu. Menurutmu bagaimana?',
+      'Wah, baru tahu aku! Ceritain lagi dong.',
+      'Hehehe, terus apa yang terjadi?',
+      'Aku paham sebagian ceritamu. Boleh lanjut?',
+      'Menarik nih! Ada hal lain yang ingin kamu ceritakan?',
+      'Santai bro, kita ngobrol aja. 😁'
+    ]);
+  }
+
+  history.push({ role: 'assistant', text: reply });
+  if (history.length > 12) history.shift();
+
+  return reply;
+}
+
+// Verifikasi WhatsApp
 app.get('/webhook', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
 
   if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-    console.log('Webhook berhasil diverifikasi!');
     return res.status(200).send(challenge);
   }
 
   res.sendStatus(403);
 });
 
+// Webhook WhatsApp
 app.post('/webhook', (req, res) => {
-  console.log('Pesan WhatsApp masuk:', JSON.stringify(req.body, null, 2));
+  console.log('Pesan WhatsApp masuk:', JSON.stringify(req.body));
   res.sendStatus(200);
+});
+
+// Chat Faldo
+app.post('/api/chat', (req, res) => {
+  const message = req.body.message;
+
+  if (typeof message !== 'string' || !message.trim()) {
+    return res.status(400).json({
+      error: 'Pesan tidak boleh kosong.'
+    });
+  }
+
+  if (message.length > 2000) {
+    return res.status(400).json({
+      error: 'Pesan terlalu panjang bro.'
+    });
+  }
+
+  res.json({ reply: faldoReply(message) });
 });
 
 const PORT = process.env.PORT || 3000;
@@ -29,3 +302,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`BOT AI FALDO AKTIF DI PORT ${PORT}`);
 });
+
