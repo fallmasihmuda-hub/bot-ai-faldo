@@ -8,18 +8,30 @@ app.use(express.static('public'));
 
 const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN;
 
-// Ingatan percakapan sementara
-const history = [];
-let lastTopic = '';
-let examMode = false;
-let examSubjects = [];
-let selectedSubject = '';
+// Ingatan percakapan terpisah untuk setiap sesi
+const sessions = new Map();
+
+function getSession(sessionId) {
+  if (!sessions.has(sessionId)) {
+    sessions.set(sessionId, {
+      history: [],
+      lastTopic: "",
+      examMode: false,
+      examSubjects: [],
+      selectedSubject: ""
+    });
+  }
+  return sessions.get(sessionId);
+}
 
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function faldoReply(message) {
+function faldoReply(message, sessionId) {
+  const session = getSession(sessionId);
+  const history = session.history;
+  let { lastTopic, examMode, examSubjects, selectedSubject } = session;
   const text = message.toLowerCase().trim();
 
   if (!text) return 'Ketik sesuatu dulu dong bro! 😁';
@@ -280,6 +292,8 @@ function faldoReply(message) {
   history.push({ role: 'assistant', text: reply });
   if (history.length > 12) history.shift();
 
+  Object.assign(session, { lastTopic, examMode, examSubjects, selectedSubject });
+
   return reply;
 }
 
@@ -305,6 +319,11 @@ app.post('/webhook', (req, res) => {
 // Chat Faldo
 app.post('/api/chat', (req, res) => {
   const message = req.body.message;
+  const sessionId = req.body.sessionId;
+
+  if (typeof sessionId !== "string" || !/^[a-zA-Z0-9-]{1,100}$/.test(sessionId)) {
+    return res.status(400).json({ error: "ID sesi tidak valid." });
+  }
 
   if (typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({
@@ -318,7 +337,7 @@ app.post('/api/chat', (req, res) => {
     });
   }
 
-  res.json({ reply: faldoReply(message) });
+  res.json({ reply: faldoReply(message, sessionId) });
 });
 
 const PORT = process.env.PORT || 3000;

@@ -99,6 +99,12 @@ function loadChat() {
 }
 loadChat();
 
+let faldoSessionId = localStorage.getItem("faldoSessionId");
+if (!faldoSessionId) {
+  faldoSessionId = "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  localStorage.setItem("faldoSessionId", faldoSessionId);
+}
+
 
 async function sendMessage() {
   const input = document.getElementById('message');
@@ -125,7 +131,7 @@ async function sendMessage() {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message, sessionId: faldoSessionId })
     });
 
     const data = await response.json();
