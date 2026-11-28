@@ -5,3 +5,16 @@ node_modules/
 session/
 session*/
 *.log
+.gitconfig
+.node_repl_history
+.npm/
+.ssh/
+.termux/
+storage/
+bot.js
+chat.js
+halo.js
+wa-business.js
+wa.js
+whatsapp-test.js
+.lesshst

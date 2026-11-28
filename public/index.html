@@ -32,11 +32,8 @@ header p { color: #aab7ca; }
   white-space: pre-wrap;
   line-height: 1.5;
 }
-.bot { background: #26364f; }
-.user {
-  background: #087f70;
-  margin-left: auto;
-}
+.bot { background: #26364f; border: 1px solid #354967; box-shadow: 0 3px 10px rgba(0,0,0,0.15); border-radius: 5px 15px 15px 15px; }
+.user { background: #087f70; border: 1px solid #119b88; box-shadow: 0 3px 10px rgba(0,0,0,0.15); border-radius: 15px 5px 15px 15px; margin-left: auto; }
 footer {
   display: flex;
   gap: 8px;
@@ -59,19 +56,28 @@ button {
   padding: 12px;
   background: #55d6be;
   font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+  box-shadow: 0 3px 10px rgba(85,214,190,0.2);
 }
+button:active { transform: scale(0.96); }
+.typing { display: inline-flex; gap: 5px; align-items: center; }
+.typing span { width: 7px; height: 7px; background: #55d6be; border-radius: 50%; animation: bounce 0.6s infinite alternate; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { to { transform: translateY(-6px); opacity: 0.4; } }
 button:disabled { opacity: .5; }
 </style>
 </head>
 <body>
 <header>
-  <h2>BOT AI FALDO</h2>
+  <img src="/faldo-avatar.png" alt="Logo Faldo" style="width:60px;height:60px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;"> <h2 style="display:inline-block;vertical-align:middle;">BOT AI FALDO</h2>
   <p>Teman ngobrol dan asisten AI kamu</p>
 </header>
 
 <main id="chat">
   <div class="message bot">
-    Halo bro! 👋 Aku Faldo. Ada yang bisa aku bantu?
+    Halo bro! 👋 Selamat datang di Faldo! Senang banget kamu mampir. 😁 Mau ngobrol santai, belajar pelajaran sekolah, bertanya sesuatu, minta saran, atau butuh bantuan? Tenang, ceritakan saja. Faldo siap menemani dan membantu sebisanya! ❤️
   </div>
 </main>
 
@@ -81,6 +87,19 @@ button:disabled { opacity: .5; }
 </footer>
 
 <script>
+function saveChat() {
+  const chat = document.getElementById("chat");
+  localStorage.setItem("faldoChat", chat.innerHTML);
+}
+function loadChat() {
+  const chat = document.getElementById("chat");
+  const saved = localStorage.getItem("faldoChat");
+  if (saved) chat.innerHTML = saved;
+  chat.scrollTop = chat.scrollHeight;
+}
+loadChat();
+
+
 async function sendMessage() {
   const input = document.getElementById('message');
   const button = document.getElementById('send');
@@ -94,12 +113,11 @@ async function sendMessage() {
   userBubble.textContent = message;
   chat.appendChild(userBubble);
 
-  input.value = '';
   button.disabled = true;
 
   const loading = document.createElement('div');
-  loading.className = 'message bot';
-  loading.textContent = 'Faldo sedang berpikir...';
+    loading.className = "message bot typing";
+    loading.innerHTML = "<span></span><span></span><span></span>";
   chat.appendChild(loading);
   chat.scrollTop = chat.scrollHeight;
 
@@ -119,6 +137,7 @@ async function sendMessage() {
     loading.textContent = 'Maaf bro, gagal menghubungi Faldo: ' + error.message;
   }
 
+    saveChat();
   button.disabled = false;
   chat.scrollTop = chat.scrollHeight;
   input.focus();

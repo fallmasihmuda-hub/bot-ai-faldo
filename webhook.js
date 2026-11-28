@@ -11,6 +11,9 @@ const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN;
 // Ingatan percakapan sementara
 const history = [];
 let lastTopic = '';
+let examMode = false;
+let examSubjects = [];
+let selectedSubject = '';
 
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -139,7 +142,28 @@ function faldoReply(message) {
       'Persahabatan juga perlu saling menghargai.'
     ]);
   }
-
+    // Persiapan ujian dan pengenalan pelajaran
+    else if (/ujian|ulangan/.test(text)) {
+      lastTopic = "ujian";
+      examMode = true;
+      examSubjects = [];
+      selectedSubject = "";
+      if (/bahasa inggris|inggris/.test(text)) examSubjects.push("Bahasa Inggris");
+      if (/matematika|mtk/.test(text)) examSubjects.push("Matematika");
+      reply = examSubjects.length
+        ? `Siap bro! Kita persiapkan ${examSubjects.join(" dan ")}. Mau mulai dari pelajaran yang mana? 😁`
+        : "Siap bro! Pelajaran apa saja yang akan diujikan?";
+    }
+    // Memilih pelajaran ujian
+    else if (examMode && /bahasa inggris|inggris|matematika|mtk/.test(text)) {
+      if (/bahasa inggris|inggris/.test(text)) selectedSubject = "Bahasa Inggris";
+      else selectedSubject = "Matematika";
+      if (!examSubjects.includes(selectedSubject)) examSubjects.push(selectedSubject);
+      lastTopic = "ujian";
+      reply = selectedSubject === "Bahasa Inggris"
+        ? "Asyik, Bahasa Inggris dulu ya bro! 😁 Kamu mau bahas grammar, vocabulary, reading, atau latihan soal? Atau ada materi yang ingin kamu tanyakan?"
+        : "Siap, Matematika dulu ya bro! 😁 Kamu mau belajar materi apa? Misalnya aljabar, pecahan, geometri, atau ada soal yang ingin kamu tanyakan?";
+    }
   // Pondok dan sekolah
   else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text)) {
     lastTopic = 'belajar';
