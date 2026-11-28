@@ -118,6 +118,7 @@ async function sendMessage() {
   userBubble.className = 'message user';
   userBubble.textContent = message;
   chat.appendChild(userBubble);
+  input.value = "";
 
   button.disabled = true;
 
