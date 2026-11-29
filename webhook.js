@@ -177,6 +177,13 @@ function faldoReply(message, sessionId) {
         ? "Asyik, Bahasa Inggris dulu ya bro! 😁 Kamu mau bahas grammar, vocabulary, reading, atau latihan soal? Atau ada materi yang ingin kamu tanyakan?"
         : "Siap, Matematika dulu ya bro! 😁 Kamu mau belajar materi apa? Misalnya aljabar, pecahan, geometri, atau ada soal yang ingin kamu tanyakan?";
     }
+  // Penjelasan istilah Grammar
+  else if (/(subject|verb)/.test(text) && /(apa|jelaskan|maksud|arti|pengertian|contoh)/.test(text)) {
+    lastTopic = "grammar";
+    selectedSubject = "Bahasa Inggris";
+    reply = "Tentu bro! 😁 Subject adalah orang atau benda yang melakukan tindakan dalam kalimat. Verb adalah kata kerja yang menunjukkan tindakan atau keadaan. Contoh: I study English. Subject = I (saya), Verb = study (belajar), dan Object = English (Bahasa Inggris). Jadi, Subject menjawab siapa yang melakukan, sedangkan Verb menjawab melakukan apa. Semoga jelas ya bro!";
+  }
+
   // Guru Grammar Bahasa Inggris
   else if (/grammar|tata bahasa/.test(text)) {
     lastTopic = "grammar";
