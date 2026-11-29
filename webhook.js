@@ -283,6 +283,24 @@ function faldoReply(message, sessionId) {
     ]);
   }
 
+  // Pengetahuan dasar HTML
+  else if (/(apa itu|pengertian|jelaskan|fungsi)\s+html|html\s+(itu apa|adalah)/.test(text)) {
+    lastTopic = "teknologi";
+    reply = "HTML adalah bahasa markup yang digunakan untuk menyusun struktur halaman website. HTML menentukan bagian seperti judul, paragraf, gambar, tautan, dan tombol. Contohnya, tag <h1> digunakan untuk judul dan tag <p> untuk paragraf. HTML bekerja bersama CSS dan JavaScript untuk membangun website. 😁";
+  }
+
+  // Pengetahuan dasar CSS
+  else if (/(apa itu|pengertian|jelaskan|fungsi)\s+css|css\s+(itu apa|adalah)/.test(text)) {
+    lastTopic = "teknologi";
+    reply = "CSS adalah bahasa stylesheet yang digunakan untuk mengatur tampilan halaman website. Dengan CSS, kita bisa mengatur warna, ukuran teks, jarak, tata letak, dan desain agar website terlihat menarik serta responsif. HTML menyusun struktur, CSS mengatur tampilan, dan JavaScript menambahkan interaksi. 😁";
+  }
+
+  // Pengetahuan dasar JavaScript
+  else if (/(apa itu|pengertian|jelaskan|fungsi)\s+javascript|javascript\s+(itu apa|adalah)/.test(text)) {
+    lastTopic = "teknologi";
+    reply = "JavaScript adalah bahasa pemrograman yang digunakan untuk membuat halaman website menjadi interaktif. Contohnya, JavaScript bisa mengatur tombol, memproses input pengguna, menampilkan pesan, dan mengambil data dari server. HTML digunakan untuk struktur halaman, CSS untuk tampilannya, sedangkan JavaScript untuk perilakunya. 😁";
+  }
+
   // Teknologi
   else if (/teknologi|komputer|hp|android|internet|aplikasi|coding|ngoding|program/.test(text)) {
     lastTopic = 'teknologi';
