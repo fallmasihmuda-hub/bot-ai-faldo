@@ -18,7 +18,8 @@ function getSession(sessionId) {
       lastTopic: "",
       examMode: false,
       examSubjects: [],
-      selectedSubject: ""
+      selectedSubject: "",
+      grammarStep: 0
     });
   }
   return sessions.get(sessionId);
@@ -31,7 +32,7 @@ function randomReply(list) {
 function faldoReply(message, sessionId) {
   const session = getSession(sessionId);
   const history = session.history;
-  let { lastTopic, examMode, examSubjects, selectedSubject } = session;
+  let { lastTopic, examMode, examSubjects, selectedSubject, grammarStep } = session;
   const text = message.toLowerCase().trim();
 
   if (!text) return 'Ketik sesuatu dulu dong bro! 😁';
@@ -176,6 +177,34 @@ function faldoReply(message, sessionId) {
         ? "Asyik, Bahasa Inggris dulu ya bro! 😁 Kamu mau bahas grammar, vocabulary, reading, atau latihan soal? Atau ada materi yang ingin kamu tanyakan?"
         : "Siap, Matematika dulu ya bro! 😁 Kamu mau belajar materi apa? Misalnya aljabar, pecahan, geometri, atau ada soal yang ingin kamu tanyakan?";
     }
+  // Guru Grammar Bahasa Inggris
+  else if (/grammar|tata bahasa/.test(text)) {
+    lastTopic = "grammar";
+    selectedSubject = "Bahasa Inggris";
+    grammarStep = 1;
+    reply = "Siap bro! 😁 Kita belajar Grammar dari dasar.\n\n1. Subject = orang atau benda yang melakukan sesuatu. Contoh: I (saya), You (kamu), She (dia perempuan).\n\n2. Verb = kata kerja. Contoh: eat (makan), study (belajar), play (bermain).\n\n3. Contoh kalimat sederhana:\n- I eat rice. = Saya makan nasi.\n- She studies English. = Dia belajar Bahasa Inggris.\n- They play football. = Mereka bermain sepak bola.\n\nRumus dasar kalimat positif Simple Present Tense:\nSubject + Verb 1 + Object.\n\nCatatan: He, She, dan It biasanya memakai tambahan -s atau -es pada kata kerja.\n\nSekarang latihan yuk bro! 😁 Terjemahkan: I study English every day. Menurutmu artinya apa?";
+  }
+
+  // Pemeriksa jawaban Grammar tahap 1
+  else if (lastTopic === "grammar" && grammarStep === 1 && /saya|aku|belajar|inggris|english|hari/.test(text)) {
+    if (/saya|aku/.test(text) && /belajar/.test(text) && /inggris|english/.test(text) && /setiap hari|tiap hari/.test(text)) {
+      grammarStep = 2;
+      reply = "Betul banget bro! 🎉 Artinya: Saya belajar Bahasa Inggris setiap hari. 😁\n\nSekarang soal kedua: Terjemahkan kalimat She plays football every day.";
+    } else {
+      reply = "Belum tepat bro! 😁 Petunjuknya: I = saya, study = belajar, English = Bahasa Inggris, every day = setiap hari. Coba lagi ya!";
+    }
+  }
+
+  // Pemeriksa jawaban Grammar tahap 2
+  else if (lastTopic === "grammar" && grammarStep === 2 && /dia|she|bermain|main|sepak bola|football|setiap hari|tiap hari|every day|everyday/.test(text)) {
+    if ((/dia/.test(text) && /bermain|main/.test(text) && /sepak bola/.test(text) && /setiap hari|tiap hari/.test(text)) || (/she/.test(text) && /plays|play/.test(text) && /football/.test(text) && /every day|everyday/.test(text))) {
+      grammarStep = 0;
+      reply = "Wih, benar banget bro! 🎉🔥 Kamu berhasil menyelesaikan dua latihan Grammar pertama! Terus semangat belajar Bahasa Inggris ya!";
+    } else {
+      reply = "Belum tepat bro! 😁 Petunjuknya: She = dia perempuan, plays = bermain, football = sepak bola, every day = setiap hari. Coba lagi ya!";
+    }
+  }
+
   // Pondok dan sekolah
   else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text)) {
     lastTopic = 'belajar';
@@ -267,6 +296,7 @@ function faldoReply(message, sessionId) {
       senang: ['Hehehe, pertahankan semangat itu bro!', 'Asyik! Semoga makin banyak kabar baik.'],
       cinta: ['Hehehe, sepertinya ada cerita menarik nih.', 'Lanjut dong bro, aku penasaran.'],
       belajar: ['Semangat terus ya bro!', 'Kalau ada yang sulit, kita bahas bareng.'],
+        grammar: ["Yuk bro, coba jawab latihan tadi: I study English every day artinya apa?", "Siap! Kita lanjut Grammar pelan-pelan. Coba jawab latihan tadi dulu ya."],
       humor: ['Wkwkwk! Mau satu jokes lagi?', 'Hahaha, berhasil bikin ketawa nih!'],
       default: ['Hehehe, lanjut bro!', 'Siap! Aku dengerin.', 'Wkwk, ada cerita lain?']
     };
@@ -292,7 +322,7 @@ function faldoReply(message, sessionId) {
   history.push({ role: 'assistant', text: reply });
   if (history.length > 12) history.shift();
 
-  Object.assign(session, { lastTopic, examMode, examSubjects, selectedSubject });
+  Object.assign(session, { lastTopic, examMode, examSubjects, selectedSubject, grammarStep });
 
   return reply;
 }
