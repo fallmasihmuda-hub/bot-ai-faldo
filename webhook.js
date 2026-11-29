@@ -25,6 +25,13 @@ function getSession(sessionId) {
   return sessions.get(sessionId);
 }
 
+function getPreviousUserMessage(history) {
+  const userMessages = history.filter(item => item.role === "user");
+  return userMessages.length > 1
+    ? userMessages[userMessages.length - 2].text
+    : "";
+}
+
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -39,6 +46,7 @@ function faldoReply(message, sessionId) {
 
   history.push({ role: 'user', text });
   if (history.length > 12) history.shift();
+  const previousUserMessage = getPreviousUserMessage(history);
 
   let reply;
 
@@ -326,6 +334,11 @@ function faldoReply(message, sessionId) {
       default: ['Hehehe, lanjut bro!', 'Siap! Aku dengerin.', 'Wkwk, ada cerita lain?']
     };
     reply = randomReply(followUps[lastTopic] || followUps.default);
+  }
+
+  // Memahami pertanyaan lanjutan berdasarkan riwayat
+  else if (previousUserMessage && /(kegunaannya|manfaatnya|kelebihannya|kekurangannya|contohnya|maksudnya|bagaimana caranya)/.test(text)) {
+    reply = `Kamu sedang melanjutkan pertanyaan sebelumnya: "${previousUserMessage}". Aku menangkap kamu ingin tahu lebih lanjut, bro. Bisa sebutkan bagian yang ingin kamu bahas supaya aku tidak salah memahami maksudmu? 😁`;
   }
 
   // Jawaban default
