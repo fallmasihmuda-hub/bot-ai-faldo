@@ -177,6 +177,24 @@ function faldoReply(message, sessionId) {
         ? "Asyik, Bahasa Inggris dulu ya bro! 😁 Kamu mau bahas grammar, vocabulary, reading, atau latihan soal? Atau ada materi yang ingin kamu tanyakan?"
         : "Siap, Matematika dulu ya bro! 😁 Kamu mau belajar materi apa? Misalnya aljabar, pecahan, geometri, atau ada soal yang ingin kamu tanyakan?";
     }
+  // Materi lanjutan Grammar
+  else if (/(kenapa|mengapa)/.test(text) && /(she|he|it)/.test(text) && /(studies|study|verb|kata kerja|memakai)/.test(text)) {
+    lastTopic = "grammar";
+    reply = "Pertanyaan bagus bro! 😁 Dalam Simple Present Tense, kata kerja setelah He, She, atau It biasanya mendapat tambahan -s atau -es. Contohnya: I study English, tetapi She studies English. Kenapa studies? Karena study berakhiran huruf konsonan + y, sehingga y berubah menjadi ies. Contoh lain: watch menjadi watches. Semangat belajar bro!";
+  }
+  else if (/(bedanya|perbedaan)/.test(text) && /(subject|object)/.test(text)) {
+    lastTopic = "grammar";
+    reply = "Gampang bro! 😁 Subject adalah pelaku dalam kalimat, sedangkan Object adalah orang atau benda yang menerima tindakan. Contoh: I eat rice. I = Subject (saya), eat = Verb (makan), rice = Object (nasi). Jadi, Subject melakukan tindakan dan Object menerima tindakan tersebut.";
+  }
+  else if (/(contoh|berikan)/.test(text) && /(simple present|kalimat positif)/.test(text)) {
+    lastTopic = "grammar";
+    reply = "Siap bro! 😁 Ini 5 contoh kalimat Simple Present Tense:\n1. I drink water. = Saya minum air.\n2. She reads a book. = Dia membaca buku.\n3. They play football. = Mereka bermain sepak bola.\n4. He goes to school. = Dia pergi ke sekolah.\n5. We study English. = Kami belajar Bahasa Inggris.\nIngat, He, She, dan It biasanya memakai kata kerja dengan tambahan -s atau -es.";
+  }
+  else if (/(negatif|negative)/.test(text) && /(simple present|kalimat|contoh)/.test(text)) {
+    lastTopic = "grammar";
+    reply = "Yuk bro! 😁 Untuk kalimat negatif Simple Present Tense, gunakan do not (don't) atau does not (doesn't). I, You, We, They memakai don't + Verb 1. He, She, It memakai doesn't + Verb 1. Contoh: I don't play football. = Saya tidak bermain sepak bola. She doesn't play football. = Dia tidak bermain sepak bola. Perhatikan: setelah doesn't, kata kerja kembali ke bentuk dasar, yaitu play, bukan plays.";
+  }
+
   // Penjelasan istilah Grammar
   else if (/(subject|verb)/.test(text) && /(apa|jelaskan|maksud|arti|pengertian|contoh)/.test(text)) {
     lastTopic = "grammar";
