@@ -32,6 +32,11 @@ function getPreviousUserMessage(history) {
     : "";
 }
 
+function detectQuestion(text) {
+  return /\?/.test(text) ||
+    /^(apa|siapa|kapan|dimana|di mana|kemana|ke mana|mengapa|kenapa|bagaimana|gimana|berapa|apakah|bisakah|bolehkah)\b/i.test(text);
+}
+
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -357,6 +362,11 @@ function faldoReply(message, sessionId) {
   // Memahami pertanyaan lanjutan berdasarkan riwayat
   else if (previousUserMessage && /(kegunaannya|manfaatnya|kelebihannya|kekurangannya|contohnya|maksudnya|bagaimana caranya)/.test(text)) {
     reply = `Kamu sedang melanjutkan pertanyaan sebelumnya: "${previousUserMessage}". Aku menangkap kamu ingin tahu lebih lanjut, bro. Bisa sebutkan bagian yang ingin kamu bahas supaya aku tidak salah memahami maksudmu? 😁`;
+  }
+
+  // Pertanyaan yang belum dikenali
+  else if (detectQuestion(text)) {
+    reply = "Pertanyaan bagus, bro! 😁 Maaf, saat ini aku belum punya pengetahuan yang cukup untuk menjawab pertanyaan itu dengan akurat. Aku tidak mau asal menjawab. Coba berikan sedikit konteks atau tanyakan dengan cara lain ya!";
   }
 
   // Jawaban default
