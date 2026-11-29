@@ -359,6 +359,21 @@ function faldoReply(message, sessionId) {
     reply = randomReply(followUps[lastTopic] || followUps.default);
   }
 
+  // Smart Follow-up: memahami topik teknologi sebelumnya
+  else if (
+    previousUserMessage &&
+    /(kegunaannya|manfaatnya|contohnya|fungsi|kelebihannya)/.test(text) &&
+    /(javascript|html|css)/i.test(previousUserMessage)
+  ) {
+    if (/javascript/i.test(previousUserMessage)) {
+      reply = "JavaScript berguna untuk membuat website interaktif, bro! 😁 Contohnya, membuat tombol yang bisa diklik, memeriksa formulir, menampilkan pesan, dan mengambil data dari server.";
+    } else if (/html/i.test(previousUserMessage)) {
+      reply = "HTML berguna untuk menyusun struktur dan isi website, bro! 😁 HTML digunakan untuk membuat judul, paragraf, gambar, tautan, tabel, dan berbagai elemen halaman.";
+    } else {
+      reply = "CSS berguna untuk mengatur tampilan website, bro! 😁 Dengan CSS, kita bisa mengubah warna, ukuran tulisan, jarak, tata letak, dan membuat website responsif.";
+    }
+  }
+
   // Memahami pertanyaan lanjutan berdasarkan riwayat
   else if (previousUserMessage && /(kegunaannya|manfaatnya|kelebihannya|kekurangannya|contohnya|maksudnya|bagaimana caranya)/.test(text)) {
     reply = `Kamu sedang melanjutkan pertanyaan sebelumnya: "${previousUserMessage}". Aku menangkap kamu ingin tahu lebih lanjut, bro. Bisa sebutkan bagian yang ingin kamu bahas supaya aku tidak salah memahami maksudmu? 😁`;
