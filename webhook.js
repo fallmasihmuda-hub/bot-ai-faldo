@@ -73,6 +73,14 @@ function detectEmotion(text) {
   return "neutral";
 }
 
+function detectEmotionRecovery(text) {
+  const value = text.toLowerCase();
+
+  return /\b(sudah|udah|sekarang|kini|mulai)\s+(tidak|tak|gak|ga|nggak|enggak)\s+(sedih|marah|takut|cemas|khawatir|kecewa)\b/i.test(value) ||
+    /\b(tidak|tak|gak|ga|nggak|enggak)\s+(sedih|marah|takut|cemas|khawatir|kecewa)\s+lagi\b/i.test(value) ||
+    /\b(lebih tenang|sudah tenang|udah tenang|merasa lebih baik|sudah membaik|mulai membaik|mulai ikhlas)\b/i.test(value);
+}
+
 function detectIntent(text) {
   if (detectQuestion(text)) return "question";
 
@@ -100,8 +108,14 @@ function faldoReply(message, sessionId) {
   let { lastTopic, examMode, examSubjects, selectedSubject, grammarStep } = session;
   let { lastEmotion, emotionTurnsRemaining } = session;
   const text = message.toLowerCase().trim();
-  const emotion = detectEmotion(text);
-  if (emotion !== "neutral") {
+  const emotionRecovery = detectEmotionRecovery(text);
+  const detectedEmotion = detectEmotion(text);
+  const emotion = emotionRecovery ? "neutral" : detectedEmotion;
+
+  if (emotionRecovery) {
+    lastEmotion = "neutral";
+    emotionTurnsRemaining = 0;
+  } else if (emotion !== "neutral") {
     lastEmotion = emotion;
     emotionTurnsRemaining = 3;
   } else if (emotionTurnsRemaining > 0) {
@@ -119,8 +133,19 @@ function faldoReply(message, sessionId) {
 
   let reply;
 
+  // Respons pemulihan emosi
+  if (emotionRecovery) {
+    lastTopic = 'pulih';
+    reply = randomReply([
+      'Wah, aku ikut senang kamu mulai merasa lebih baik bro. Semoga ketenangan ini terus terjaga! ❤️',
+      'Alhamdulillah bro, pelan-pelan semuanya membaik. Tetap jaga dirimu ya!',
+      'Senang mendengarnya! Semoga hubunganmu dengan sahabatmu juga membaik.',
+      'Bagus bro! Setiap orang butuh waktu untuk memulihkan perasaan.'
+    ]);
+  }
+
   // Penolakan atau tidak punya cerita
-  if (/^(gak|ga|nggak|enggak|tidak)\s*(ada)?\s*(cerita)?[.! ]*$/i.test(text) ||
+  else if (/^(gak|ga|nggak|enggak|tidak)\s*(ada)?\s*(cerita)?[.! ]*$/i.test(text) ||
       text.includes('ga ada cerita') ||
       text.includes('nggak ada cerita') ||
       text.includes('tidak ada cerita')) {
@@ -187,7 +212,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Sedih dan masalah
-  else if (/sedih|galau|kecewa|kesepian|patah hati|nangis|menangis/.test(text) && detectIntent(text) !== 'story') {
+  else if (!emotionRecovery && /sedih|galau|kecewa|kesepian|patah hati|nangis|menangis/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'sedih';
     reply = randomReply([
       'Aduh bro, semoga keadaanmu segera membaik. Mau cerita apa yang terjadi?',
