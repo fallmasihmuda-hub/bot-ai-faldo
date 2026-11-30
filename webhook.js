@@ -256,7 +256,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Lanjutan cerita
-  else if (/^(karena|soalnya|terus|habis itu|lalu|kemudian)\b/.test(text) && !/(guru|ustaz|ustadz|sekolah|kelas|pelajaran|pesantren|pondok|santri|asrama)/i.test(getRecentUserMessages(history))) {
+  else if (/^(karena|soalnya|terus|habis itu|lalu|kemudian)\b/.test(text) && !/^(terus|lalu|kemudian|habis itu|setelah itu)\s+(bagaimana|gimana|apa)\b/i.test(text) && !/(guru|ustaz|ustadz|sekolah|kelas|pelajaran|pesantren|pondok|santri|asrama)/i.test(getRecentUserMessages(history))) {
     reply = randomReply([
       'Ohh begitu ceritanya bro. Terus bagaimana setelah itu?',
       'Aku mulai paham. Lanjutkan dong, aku dengerin.',
@@ -552,6 +552,75 @@ function faldoReply(message, sessionId) {
   else if (previousUserMessage && /(kegunaannya|manfaatnya|kelebihannya|kekurangannya|contohnya|maksudnya|bagaimana caranya)/.test(text)) {
     reply = `Kamu sedang melanjutkan pertanyaan sebelumnya: "${previousUserMessage}". Aku menangkap kamu ingin tahu lebih lanjut, bro. Bisa sebutkan bagian yang ingin kamu bahas supaya aku tidak salah memahami maksudmu? 😁`;
   }
+
+  // Smart Conversation Context V4
+    else if (
+      previousUserMessage &&
+      /^(terus|lalu|kemudian|habis itu|setelah itu)\b|^(dia|mereka)\s+(menjawab|jawab|bilang|berkata)\b|^(aku|saya|gue|gw)\s+(harus|sebaiknya)\s+(bagaimana|gimana|apa)\b|^(bagaimana|gimana)\s+(selanjutnya|setelah itu|cara)\b|^(bagaimana|gimana)\s+(cara\s+)?(menyusun|membuat|mengatur|menambahkan|memulai|menulis|menggunakan|menerapkan)\b/i.test(text)
+    ) {
+      const previous = previousUserMessage.toLowerCase();
+      const askingAdvice = /^(aku|saya|gue|gw)\s+(harus|sebaiknya)/i.test(text);
+      const askingResponse = /^(dia|mereka)\s+(menjawab|jawab|bilang|berkata)/i.test(text);
+      const relationshipContext = /(teman|sahabat|persahabatan|kawan|keluarga|ayah|ibu|adik|kakak)/i.test(previous);
+      const schoolContext = /(sekolah|pondok|pesantren|guru|ustaz|ustadz|pelajaran|ujian)/i.test(previous);
+      const technologyContext = /(html|css|javascript|coding|ngoding|komputer|website|aplikasi)/i.test(previous);
+
+      if (askingResponse) {
+        reply = "Aku belum tahu apa yang dia jawab, bro. Ceritakan dulu responsnya, nanti kita coba pahami bersama.";
+      } else if (askingAdvice && relationshipContext) {
+        lastTopic = 'teman';
+        reply = "Kalau ini masih tentang sahabat atau keluargamu tadi, jangan terburu-buru mengambil keputusan, bro. Ceritakan apa yang paling kamu khawatirkan. Kita pikirkan pilihan yang baik bersama.";
+      } else if (askingAdvice && schoolContext) {
+        lastTopic = 'belajar';
+        reply = "Kalau ini masih tentang sekolah atau pelajaranmu tadi, kita cari jalan keluarnya pelan-pelan. Bagian mana yang paling membuatmu bingung, bro?";
+      } else if (askingAdvice && technologyContext) {
+        lastTopic = 'teknologi';
+        reply = "Kita lanjutkan masalah teknologi yang kamu ceritakan tadi, bro. Jelaskan bagian yang sedang kamu hadapi supaya aku bisa membantu langkah demi langkah.";
+      } else if (askingAdvice) {
+        reply = "Aku ingin memberi saran yang sesuai dengan ceritamu tadi, bro. Bisa jelaskan sedikit lagi situasinya dan pilihan yang sedang kamu pertimbangkan?";
+      } else if (relationshipContext) {
+        lastTopic = 'teman';
+        reply = "Ohh, ini masih tentang sahabat atau keluargamu tadi ya bro. Aku masih mengikuti ceritamu. Apa yang terjadi setelah itu?";
+      } else if (schoolContext) {
+        lastTopic = 'belajar';
+        reply = "Ini masih tentang sekolah atau pelajaranmu tadi ya bro. Apa yang terjadi selanjutnya?";
+      } else if (technologyContext) {
+        lastTopic = 'teknologi';
+
+        if (/website|html|css/i.test(previous)) {
+          if (/struktur\\s+html|html.*struktur|menyusun.*html/i.test(text)) {
+            reply = [
+              "Untuk menyusun struktur HTML, bro, mulai dari kerangka dasar berikut:",
+              "",
+              "```html",
+              "<!DOCTYPE html>",
+              "<html lang=\"id\">",
+              "<head>",
+              "  <meta charset=\"UTF-8\">",
+              "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">",
+              "  <title>Website Pertamaku</title>",
+              "</head>",
+              "<body>",
+              "  <h1>Halo, dunia!</h1>",
+              "  <p>Ini halaman pertamaku.</p>",
+              "</body>",
+              "</html>",
+              "```",
+              "",
+              "HEAD berisi informasi halaman, sedangkan BODY berisi konten yang terlihat oleh pengunjung. Setelah itu, kita bisa menghubungkan CSS untuk mengatur tampilannya. 😁"
+            ].join("\\n");
+          } else {
+            reply = "Kalau kamu sedang membuat website dengan HTML dan CSS, bro, langkah berikutnya adalah menyusun struktur halaman menggunakan HTML, lalu mengatur tampilannya dengan CSS. Setelah itu, kita bisa menambahkan JavaScript agar website lebih interaktif. Kamu bisa mulai dari halaman sederhana dulu. 😁";
+          }
+        } else if (/javascript|coding|ngoding|program/i.test(previous)) {
+          reply = "Kita bisa lanjutkan proses coding tadi, bro. Pastikan dulu tujuan programnya, susun langkah-langkahnya, lalu kerjakan dan uji sedikit demi sedikit. Bagian mana yang ingin kamu buat berikutnya? 😁";
+        } else {
+          reply = "Kita masih membahas topik teknologi tadi, bro. Ceritakan bagian yang ingin kamu lanjutkan supaya aku bisa membantu lebih tepat. 😁";
+        }
+      } else {
+        reply = "Aku masih mengikuti cerita atau pertanyaanmu sebelumnya, bro. Lanjutkan saja, apa yang terjadi setelah itu?";
+      }
+    }
 
   // Pertanyaan yang belum dikenali
   else if (detectQuestion(text)) {
