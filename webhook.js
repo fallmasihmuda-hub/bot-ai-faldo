@@ -45,6 +45,32 @@ function detectQuestion(text) {
     /^(apa|siapa|kapan|dimana|di mana|kemana|ke mana|mengapa|kenapa|bagaimana|gimana|berapa|apakah|bisakah|bolehkah)\b/i.test(text);
 }
 
+function detectEmotion(text) {
+  const value = text.toLowerCase();
+
+  if (/\b(sedih|menangis|nangis|kehilangan semangat|patah hati|terpuruk)\b/.test(value)) {
+    return "sad";
+  }
+
+  if (/\b(marah|kesal|jengkel|emosi|muak|dongkol)\b/.test(value)) {
+    return "angry";
+  }
+
+  if (/\b(takut|cemas|khawatir|waswas|deg-degan|gugup)\b/.test(value)) {
+    return "afraid";
+  }
+
+  if (/\b(kecewa|menyesal|tidak puas|gagal|dikhianati)\b/.test(value)) {
+    return "disappointed";
+  }
+
+  if (/\b(senang|bahagia|gembira|ceria|bersyukur|bangga)\b/.test(value)) {
+    return "happy";
+  }
+
+  return "neutral";
+}
+
 function detectIntent(text) {
   if (detectQuestion(text)) return "question";
 
@@ -71,6 +97,7 @@ function faldoReply(message, sessionId) {
   const history = session.history;
   let { lastTopic, examMode, examSubjects, selectedSubject, grammarStep } = session;
   const text = message.toLowerCase().trim();
+  const emotion = detectEmotion(text);
 
   if (!text) return 'Ketik sesuatu dulu dong bro! 😁';
 
@@ -116,6 +143,35 @@ function faldoReply(message, sessionId) {
       'Baik dong! Semoga kamu juga sehat dan bahagia.',
       'Faldo selalu siap diajak ngobrol. Kamu lagi ngapain?'
     ]);
+  }
+
+  // Respons emosi marah, takut, dan kecewa
+  else if (
+    ['angry', 'afraid', 'disappointed'].includes(emotion) &&
+    detectIntent(text) !== 'story'
+  ) {
+    if (emotion === 'angry') {
+      lastTopic = 'marah';
+      reply = randomReply([
+        'Wah, sepertinya ada sesuatu yang membuatmu kesal ya bro. Mau cerita?',
+        'Aku paham kamu sedang marah. Coba ceritakan apa yang terjadi.',
+        'Tarik napas dulu bro. Aku siap mendengarkan ceritamu.'
+      ]);
+    } else if (emotion === 'afraid') {
+      lastTopic = 'takut';
+      reply = randomReply([
+        'Kedengarannya kamu sedang merasa khawatir ya bro. Apa yang membuatmu takut?',
+        'Tenang bro, coba ceritakan apa yang sedang kamu cemaskan.',
+        'Nggak apa-apa merasa takut. Kita coba pikirkan pelan-pelan.'
+      ]);
+    } else {
+      lastTopic = 'kecewa';
+      reply = randomReply([
+        'Aduh bro, pasti nggak enak rasanya ketika sesuatu tidak sesuai harapan.',
+        'Aku ikut prihatin. Mau cerita apa yang membuatmu kecewa?',
+        'Jangan terlalu menyalahkan diri sendiri ya bro. Apa yang sebenarnya terjadi?'
+      ]);
+    }
   }
 
   // Sedih dan masalah
