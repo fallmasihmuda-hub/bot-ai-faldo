@@ -19,7 +19,9 @@ function getSession(sessionId) {
       examMode: false,
       examSubjects: [],
       selectedSubject: "",
-      grammarStep: 0
+      grammarStep: 0,
+      lastEmotion: "neutral",
+      emotionTurnsRemaining: 0
     });
   }
   return sessions.get(sessionId);
@@ -96,8 +98,18 @@ function faldoReply(message, sessionId) {
   const session = getSession(sessionId);
   const history = session.history;
   let { lastTopic, examMode, examSubjects, selectedSubject, grammarStep } = session;
+  let { lastEmotion, emotionTurnsRemaining } = session;
   const text = message.toLowerCase().trim();
   const emotion = detectEmotion(text);
+  if (emotion !== "neutral") {
+    lastEmotion = emotion;
+    emotionTurnsRemaining = 3;
+  } else if (emotionTurnsRemaining > 0) {
+    emotionTurnsRemaining--;
+    if (emotionTurnsRemaining === 0) {
+      lastEmotion = "neutral";
+    }
+  }
 
   if (!text) return 'Ketik sesuatu dulu dong bro! 😁';
 
@@ -226,6 +238,22 @@ function faldoReply(message, sessionId) {
       'Wah, ternyata ada lanjutannya. Terus apa yang terjadi?',
       'Oalah, jadi itu alasannya. Ceritain lagi kalau masih ada.'
     ]);
+  }
+
+  // Context Follow-up: ingatan emosi
+  else if (
+    lastEmotion !== "neutral" &&
+    /(teman|sahabat|persahabatan|kawan|keluarga|kakak|adik|ayah|ibu|bapak|orang tua|saudara|bertengkar|berantem)/i.test(text)
+  ) {
+    const emotionalReplies = {
+      sad: "Ohh, kamu sedang sedih karena masalah dengan orang terdekatmu ya bro? Pasti berat rasanya. Mau cerita apa yang terjadi?",
+      angry: "Ohh, sepertinya masalah dengan orang terdekatmu masih membuatmu kesal ya bro. Mau cerita apa yang terjadi?",
+      afraid: "Ohh, kamu merasa khawatir karena masalah dengan orang terdekatmu ya bro? Tenang, ceritakan saja pelan-pelan.",
+      disappointed: "Ohh, kamu merasa kecewa karena masalah dengan orang terdekatmu ya bro? Aku siap mendengarkan.",
+      happy: "Wah, sepertinya ada cerita tentang orang terdekatmu nih bro. Apa yang membuatmu senang?"
+    };
+
+    reply = emotionalReplies[lastEmotion] || "Aku siap mendengarkan ceritamu bro. Apa yang terjadi?";
   }
 
   // Context Follow-up: cerita tentang teman dan keluarga
@@ -534,7 +562,7 @@ function faldoReply(message, sessionId) {
   history.push({ role: 'assistant', text: reply });
   if (history.length > 12) history.shift();
 
-  Object.assign(session, { lastTopic, examMode, examSubjects, selectedSubject, grammarStep });
+  Object.assign(session, { lastTopic, examMode, examSubjects, selectedSubject, grammarStep, lastEmotion, emotionTurnsRemaining });
 
   return reply;
 }
