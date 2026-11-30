@@ -32,11 +32,36 @@ function getPreviousUserMessage(history) {
     : "";
 }
 
+function getRecentUserMessages(history, limit = 5) {
+  return history
+    .filter(item => item.role === "user")
+    .slice(-limit, -1)
+    .map(item => item.text)
+    .join(" ");
+}
+
 function detectQuestion(text) {
   return /\?/.test(text) ||
     /^(apa|siapa|kapan|dimana|di mana|kemana|ke mana|mengapa|kenapa|bagaimana|gimana|berapa|apakah|bisakah|bolehkah)\b/i.test(text);
 }
 
+function detectIntent(text) {
+  if (detectQuestion(text)) return "question";
+
+  if (/\b(tolong|bantu|bisa bantu|minta bantuan|ajarin|ajari|buatkan|tuliskan|carikan|jelaskan)\b/i.test(text)) {
+    return "help";
+  }
+
+  if (/\b(aku|saya|gue|gw)\s+(tadi|barusan|baru saja|mau cerita|ingin cerita|punya cerita|mengalami kejadian)\b/i.test(text)) {
+    return "story";
+  }
+
+  if (/\b(gabut|bosan|bosen|ngobrol|lagi ngapain|ngapain|temani ngobrol)\b/i.test(text)) {
+    return "casual";
+  }
+
+  return "other";
+}
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -94,7 +119,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Sedih dan masalah
-  else if (/sedih|galau|kecewa|kesepian|patah hati|nangis|menangis/.test(text)) {
+  else if (/sedih|galau|kecewa|kesepian|patah hati|nangis|menangis/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'sedih';
     reply = randomReply([
       'Aduh bro, semoga keadaanmu segera membaik. Mau cerita apa yang terjadi?',
@@ -138,13 +163,53 @@ function faldoReply(message, sessionId) {
   }
 
   // Lanjutan cerita
-  else if (/^(karena|soalnya|terus|habis itu|lalu|kemudian)\b/.test(text)) {
+  else if (/^(karena|soalnya|terus|habis itu|lalu|kemudian)\b/.test(text) && !/(guru|ustaz|ustadz|sekolah|kelas|pelajaran|pesantren|pondok|santri|asrama)/i.test(getRecentUserMessages(history))) {
     reply = randomReply([
       'Ohh begitu ceritanya bro. Terus bagaimana setelah itu?',
       'Aku mulai paham. Lanjutkan dong, aku dengerin.',
       'Wah, ternyata ada lanjutannya. Terus apa yang terjadi?',
       'Oalah, jadi itu alasannya. Ceritain lagi kalau masih ada.'
     ]);
+  }
+
+  // Context Follow-up: cerita tentang teman dan keluarga
+  else if (
+    /(teman|sahabat|persahabatan|kawan|keluarga|kakak|adik|ayah|ibu|bapak|orang tua|saudara|abang|nenek|kakek)/i.test(getRecentUserMessages(history)) &&
+    /(dia|mereka|marah|kesal|kecewa|mengejek|ejek|bertengkar|berantem)/i.test(text)
+  ) {
+    const familyContext = /(keluarga|kakak|adik|ayah|ibu|bapak|orang tua|saudara|abang|nenek|kakek)/i.test(getRecentUserMessages(history));
+
+    if (/(memilih diam|diam saja|tidak mau bertengkar|nggak mau bertengkar|tidak ingin bertengkar)/i.test(text)) {
+      reply = "Menurutku memilih diam agar tidak terjadi pertengkaran lagi bisa menjadi keputusan yang bijak, bro. Tapi jangan pendam perasaanmu sendiri. Setelah itu, bagaimana hubungan kalian?";
+    } else if (/(mengejek|ejek|menghina|mengolok)/i.test(text)) {
+      reply = familyContext
+        ? "Ohh, jadi kamu kesal karena anggota keluargamu mengejekmu ya bro. Pasti nggak enak rasanya. Apa yang dia katakan?"
+        : "Ohh, jadi kamu marah karena temanmu mengejekmu ya bro. Pasti nggak enak rasanya. Dia mengejek tentang apa?";
+    } else {
+      reply = familyContext
+        ? "Ohh, ini masih tentang cerita keluargamu tadi ya bro. Aku dengerin. Apa yang terjadi selanjutnya?"
+        : "Ohh, ini masih tentang cerita temanmu tadi ya bro. Aku dengerin. Apa yang terjadi selanjutnya?";
+    }
+  }
+
+  // Context Follow-up: cerita sekolah dan pondok
+  else if (
+    /(guru|ustaz|ustadz|sekolah|kelas|pelajaran|pesantren|pondok|santri|asrama)/i.test(getRecentUserMessages(history)) &&
+    /(dia|mereka|marah|kesal|kecewa|menegur|dimarahi|terlambat|hukuman|tugas|ujian|belajar)/i.test(text)
+  ) {
+    const pondokContext = /(pondok|pesantren|santri|asrama|ustaz|ustadz)/i.test(getRecentUserMessages(history));
+
+    if (/(dimarahi|menegur|marah)/i.test(text)) {
+      reply = pondokContext
+        ? "Ohh, jadi kamu mendapat teguran di pondok ya bro. Memangnya apa yang terjadi?"
+        : "Ohh, jadi kamu mendapat teguran dari guru ya bro. Memangnya apa yang terjadi?";
+    } else if (/(terlambat|telat)/i.test(text)) {
+      reply = "Wah, jadi masalahnya karena terlambat ya bro. Apa alasanmu sampai terlambat?";
+    } else {
+      reply = pondokContext
+        ? "Ohh, ini masih tentang cerita pondokmu tadi ya bro. Aku dengerin. Apa yang terjadi selanjutnya?"
+        : "Ohh, ini masih tentang cerita sekolahmu tadi ya bro. Aku dengerin. Apa yang terjadi selanjutnya?";
+    }
   }
 
   // Cinta
@@ -244,7 +309,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Pondok dan sekolah
-  else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text)) {
+  else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'belajar';
     reply = randomReply([
       'Semangat menuntut ilmunya bro! Lagi belajar apa?',
@@ -255,7 +320,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Makan
-  else if (/makan|lapar|masakan|kuliner/.test(text)) {
+  else if (/makan|lapar|masakan|kuliner/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'makan';
     reply = randomReply([
       'Wkwk jadi lapar nih! Kamu tadi makan apa?',
@@ -266,7 +331,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Tidur
-  else if (/tidur|ngantuk|istirahat/.test(text)) {
+  else if (/tidur|ngantuk|istirahat/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'tidur';
     reply = randomReply([
       'Istirahat yang cukup ya bro!',
@@ -277,7 +342,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Humor
-  else if (/jokes|lelucon|humor|tebak.tebakan|lucu|ngakak/.test(text)) {
+  else if (/jokes|lelucon|humor|tebak.tebakan|lucu|ngakak/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'humor';
     reply = randomReply([
       'Kenapa komputer suka dingin? Karena banyak Windows! 😂',
@@ -307,7 +372,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Teknologi
-  else if (/teknologi|komputer|hp|android|internet|aplikasi|coding|ngoding|program/.test(text)) {
+  else if (/teknologi|komputer|hp|android|internet|aplikasi|coding|ngoding|program/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'teknologi';
     reply = randomReply([
       'Wah, aku suka topik teknologi! Mau bahas apa?',
@@ -384,20 +449,30 @@ function faldoReply(message, sessionId) {
     reply = "Pertanyaan bagus, bro! 😁 Maaf, saat ini aku belum punya pengetahuan yang cukup untuk menjawab pertanyaan itu dengan akurat. Aku tidak mau asal menjawab. Coba berikan sedikit konteks atau tanyakan dengan cara lain ya!";
   }
 
-  // Jawaban default
+  // Smart Conversation Engine V3
   else {
-    reply = randomReply([
-      'Ohh begitu bro. Bisa ceritakan lebih lanjut?',
-      'Wah, menarik juga! Terus bagaimana?',
-      'Aku dengerin, bro. Lanjut aja.',
-      'Hmm, aku ingin memahami maksudmu. Bisa jelaskan sedikit lagi?',
-      'Oalah begitu. Menurutmu bagaimana?',
-      'Wah, baru tahu aku! Ceritain lagi dong.',
-      'Hehehe, terus apa yang terjadi?',
-      'Aku paham sebagian ceritamu. Boleh lanjut?',
-      'Menarik nih! Ada hal lain yang ingin kamu ceritakan?',
-      'Santai bro, kita ngobrol aja. 😁'
-    ]);
+    const intent = detectIntent(text);
+
+    if (intent === "help") {
+      reply = "Siap bro! 😁 Aku akan coba bantu. Ceritakan lebih detail apa yang kamu butuhkan ya.";
+    } else if (intent === "story") {
+      reply = "Aku dengerin, bro. 😁 Ceritakan saja pelan-pelan. Apa yang terjadi selanjutnya?";
+    } else if (intent === "casual") {
+      reply = "Wkwk, ayo ngobrol bro! 😁 Lagi ada cerita apa hari ini?";
+    } else {
+      reply = randomReply([
+        'Ohh begitu bro. Bisa ceritakan lebih lanjut?',
+        'Wah, menarik juga! Terus bagaimana?',
+        'Aku dengerin, bro. Lanjut aja.',
+        'Hmm, aku ingin memahami maksudmu. Bisa jelaskan sedikit lagi?',
+        'Oalah begitu. Menurutmu bagaimana?',
+        'Wah, baru tahu aku! Ceritain lagi dong.',
+        'Hehehe, terus apa yang terjadi?',
+        'Aku paham sebagian ceritamu. Boleh lanjut?',
+        'Menarik nih! Ada hal lain yang ingin kamu ceritakan?',
+        'Santai bro, kita ngobrol aja. 😁'
+      ]);
+    }
   }
 
   history.push({ role: 'assistant', text: reply });
