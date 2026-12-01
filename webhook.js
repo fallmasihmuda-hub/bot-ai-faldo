@@ -1,6 +1,7 @@
 
 import express from 'express';
 import 'dotenv/config';
+import { loadMemory, saveMemory } from './memory.js';
 
 const app = express();
 app.use(express.json());
@@ -98,6 +99,41 @@ function detectIntent(text) {
 
   return "other";
 }
+function extractMemoryFact(message) {
+  const match = message.match(/^(?:tolong\s+)?(?:ingat|simpan)(?:\s+bahwa)?\s+(.+)$/i);
+  return match ? match[1].trim() : null;
+}
+
+function findMemoryFact(message, facts) {
+  const stopWords = new Set([
+    'siapa', 'apa', 'yang', 'sedang', 'aku',
+    'kamu', 'tentang', 'dari', 'dan', 'adalah',
+    'itu', 'ini', 'tolong'
+  ]);
+
+  const words = message.toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter(word => word.length > 2 && !stopWords.has(word));
+
+  if (!words.length) return null;
+
+  let bestFact = null;
+  let bestScore = 0;
+
+  for (const fact of facts) {
+    const factWords = fact.toLowerCase().split(/\s+/);
+    const score = words.filter(word => factWords.includes(word)).length;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestFact = fact;
+    }
+  }
+
+  return bestScore >= Math.min(2, words.length) ? bestFact : null;
+}
+
 function randomReply(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -160,7 +196,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Sapaan
-  else if (/^(halo|hai|haii|hello|helo|assalamualaikum|p)$/i.test(text)) {
+  else if (/^(halo|hai|haii|hello|helo|assalamualaikum|p)(\s+faldo)?[.! ]*$/i.test(text)) {
     lastTopic = 'sapaan';
     reply = randomReply([
       'Halo brooo! 👋 Gimana kabarmu hari ini?',
@@ -481,7 +517,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Teknologi
-  else if (/teknologi|komputer|hp|android|internet|aplikasi|coding|ngoding|program/.test(text) && detectIntent(text) !== 'story') {
+  else if (/teknologi|komputer|hp|android|internet|aplikasi|website|html|css|javascript|coding|ngoding|program/.test(text) && detectIntent(text) !== 'story' && !/^(terus|lalu|kemudian|habis itu|setelah itu|bagaimana|gimana)/i.test(text)) {
     lastTopic = 'teknologi';
     reply = randomReply([
       'Wah, aku suka topik teknologi! Mau bahas apa?',
@@ -588,7 +624,7 @@ function faldoReply(message, sessionId) {
         lastTopic = 'teknologi';
 
         if (/website|html|css/i.test(previous)) {
-          if (/struktur\\s+html|html.*struktur|menyusun.*html/i.test(text)) {
+          if (/struktur\s+html|html.*struktur|menyusun.*html/i.test(text)) {
             reply = [
               "Untuk menyusun struktur HTML, bro, mulai dari kerangka dasar berikut:",
               "",
@@ -608,7 +644,7 @@ function faldoReply(message, sessionId) {
               "```",
               "",
               "HEAD berisi informasi halaman, sedangkan BODY berisi konten yang terlihat oleh pengunjung. Setelah itu, kita bisa menghubungkan CSS untuk mengatur tampilannya. 😁"
-            ].join("\\n");
+            ].join("\n");
           } else {
             reply = "Kalau kamu sedang membuat website dengan HTML dan CSS, bro, langkah berikutnya adalah menyusun struktur halaman menggunakan HTML, lalu mengatur tampilannya dengan CSS. Setelah itu, kita bisa menambahkan JavaScript agar website lebih interaktif. Kamu bisa mulai dari halaman sederhana dulu. 😁";
           }
@@ -681,7 +717,7 @@ app.post('/webhook', (req, res) => {
 });
 
 // Chat Faldo
-app.post('/api/chat', (req, res) => {
+app.post('/api/chat', async (req, res) => {
   const message = req.body.message;
   const sessionId = req.body.sessionId;
 
@@ -701,7 +737,55 @@ app.post('/api/chat', (req, res) => {
     });
   }
 
-  res.json({ reply: faldoReply(message, sessionId) });
+  try {
+    const memory = await loadMemory(sessionId);
+    console.log('Memory V5 dimuat:', memory.facts.length, 'fakta');
+
+    const fact = extractMemoryFact(message);
+if (fact !== null && fact.length === 0) {
+  return res.json({
+    reply: 'Faktanya belum diisi, bro. Coba tulis fakta yang ingin aku ingat.'
+  });
+}
+
+if (fact !== null && fact.length > 200) {
+  return res.json({
+    reply: 'Faktanya terlalu panjang, bro. Maksimal 200 karakter ya.'
+  });
+}
+
+    if (fact) {
+      const exists = memory.facts.some(
+        item => item.toLowerCase() === fact.toLowerCase()
+      );
+
+      if (!exists) {
+        memory.facts.push(fact);
+        await saveMemory(sessionId, memory);
+      }
+
+      return res.json({
+        reply: exists
+          ? 'Fakta itu sudah tersimpan di ingatanku, bro! 🧠'
+          : 'Siap bro! Aku sudah menyimpan fakta itu di ingatanku. 🧠'
+      });
+    }
+
+    const rememberedFact = findMemoryFact(message, memory.facts);
+
+    if (rememberedFact) {
+      return res.json({
+        reply: `Aku ingat, bro: ${rememberedFact}! 🧠`
+      });
+    }
+
+    res.json({ reply: faldoReply(message, sessionId) });
+  } catch (error) {
+    console.error('Memory V5 error:', error);
+    res.status(500).json({
+      error: 'Terjadi kesalahan saat memproses memori.'
+    });
+  }
 });
 
 const PORT = process.env.PORT || 3000;
