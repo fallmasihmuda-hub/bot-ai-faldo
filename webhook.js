@@ -108,21 +108,28 @@ function findMemoryFact(message, facts) {
   const stopWords = new Set([
     'siapa', 'apa', 'yang', 'sedang', 'aku',
     'kamu', 'tentang', 'dari', 'dan', 'adalah',
-    'itu', 'ini', 'tolong'
+    'itu', 'ini', 'tolong', 'punya', 'bernama'
   ]);
 
-  const words = message.toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter(word => word.length > 2 && !stopWords.has(word));
+  function normalizeWords(text) {
+    return text.toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter(word => word && !stopWords.has(word))
+      .map(word => word.length > 4 && word.endsWith('ku')
+        ? word.slice(0, -2)
+        : word)
+      .filter(word => word.length > 2);
+  }
 
+  const words = normalizeWords(message);
   if (!words.length) return null;
 
   let bestFact = null;
   let bestScore = 0;
 
   for (const fact of facts) {
-    const factWords = fact.toLowerCase().split(/\s+/);
+    const factWords = normalizeWords(fact);
     const score = words.filter(word => factWords.includes(word)).length;
 
     if (score > bestScore) {
@@ -454,7 +461,7 @@ function faldoReply(message, sessionId) {
   }
 
   // Pondok dan sekolah
-  else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran|belajar/.test(text) && detectIntent(text) !== 'story') {
+  else if (/pondok|pesantren|sekolah|santri|ustaz|ustadz|pelajaran/.test(text) && detectIntent(text) !== 'story') {
     lastTopic = 'belajar';
     reply = randomReply([
       'Semangat menuntut ilmunya bro! Lagi belajar apa?',
@@ -514,6 +521,15 @@ function faldoReply(message, sessionId) {
   else if (/(apa itu|pengertian|jelaskan|fungsi)\s+javascript|javascript\s+(itu apa|adalah)/.test(text)) {
     lastTopic = "teknologi";
     reply = "JavaScript adalah bahasa pemrograman yang digunakan untuk membuat halaman website menjadi interaktif. Contohnya, JavaScript bisa mengatur tombol, memproses input pengguna, menampilkan pesan, dan mengambil data dari server. HTML digunakan untuk struktur halaman, CSS untuk tampilannya, sedangkan JavaScript untuk perilakunya. 😁";
+  }
+
+  // Knowledge Response V1: Manfaat belajar pemrograman
+  else if (
+    /manfaat|keuntungan|kegunaan|mengapa|kenapa|alasan/.test(text) &&
+    /belajar|pemrograman|programming|coding|ngoding/.test(text)
+  ) {
+    lastTopic = 'teknologi';
+    reply = "Belajar pemrograman punya banyak manfaat, bro! 🧠\n\n1. Melatih logika dan kemampuan memecahkan masalah.\n2. Membantu membuat website dan aplikasi.\n3. Mengotomatisasi pekerjaan.\n4. Mengembangkan kreativitas.\n5. Membuka peluang karier di bidang teknologi.\n\nKamu bisa mulai belajar dari HTML, CSS, dan JavaScript. Semangat belajar! 🚀";
   }
 
   // Teknologi
@@ -768,6 +784,26 @@ if (fact !== null && fact.length > 200) {
         reply: exists
           ? 'Fakta itu sudah tersimpan di ingatanku, bro! 🧠'
           : 'Siap bro! Aku sudah menyimpan fakta itu di ingatanku. 🧠'
+      });
+    }
+
+    const asksMemorySummary =
+      /^(?:apa\s+)?(?:saja\s+)?(?:yang\s+)?kamu\s+ingat\s+(?:tentang|dari)\s+(?:saya|aku)\??$/i
+        .test(message.trim());
+
+    if (asksMemorySummary) {
+      if (memory.facts.length === 0) {
+        return res.json({
+          reply: 'Aku belum menyimpan fakta tentangmu, bro. 🧠'
+        });
+      }
+
+      const summary = memory.facts
+        .map((item, index) => `${index + 1}. ${item}`)
+        .join('\n');
+
+      return res.json({
+        reply: `Ini yang aku ingat tentangmu, bro:\n${summary} 🧠`
       });
     }
 
